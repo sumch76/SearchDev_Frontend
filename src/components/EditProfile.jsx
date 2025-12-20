@@ -20,7 +20,7 @@ const EditProfile = ({ user }) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
-    
+
     try {
       const response = await axios.patch(BASE_URL + "/profile/edit", {
         firstName, lastName, photoURL, gender, about, age
@@ -30,7 +30,7 @@ const EditProfile = ({ user }) => {
           'Content-Type': 'application/json',
         }
       });
-      
+
       if (response.data) {
         dispatch(addUser(response.data.data));
         // Show success message
@@ -62,17 +62,16 @@ const EditProfile = ({ user }) => {
               </svg>
               Profile Details
             </h2>
-            
+
             {error && (
-              <div className={`mb-6 p-4 rounded-lg ${
-                error.includes("successfully") 
-                  ? "bg-green-900/50 border border-green-500 text-green-300" 
+              <div className={`mb-6 p-4 rounded-lg ${error.includes("successfully")
+                  ? "bg-green-900/50 border border-green-500 text-green-300"
                   : "bg-red-900/50 border border-red-500 text-red-300"
-              }`}>
+                }`}>
                 {error}
               </div>
             )}
-            
+
             <form className="space-y-6" onSubmit={saveProfile}>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -88,7 +87,7 @@ const EditProfile = ({ user }) => {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Last Name
@@ -116,7 +115,7 @@ const EditProfile = ({ user }) => {
                   onChange={(e) => setPhotoURL(e.target.value)}
                 />
               </div>
-              
+
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -132,7 +131,7 @@ const EditProfile = ({ user }) => {
                     onChange={(e) => setAge(Number(e.target.value))}
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Gender
@@ -149,7 +148,7 @@ const EditProfile = ({ user }) => {
                   </select>
                 </div>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Bio
@@ -192,7 +191,7 @@ const EditProfile = ({ user }) => {
               <p className="text-slate-400 text-sm">See how your profile will appear to others</p>
             </div>
             <div className="flex justify-center">
-              <FeedCard user={{ firstName, lastName, age, gender, photoURL, about}} showActions={false} />
+              <FeedCard user={{ firstName, lastName, age, gender, photoURL, about }} showActions={false} />
             </div>
           </div>
         </div>

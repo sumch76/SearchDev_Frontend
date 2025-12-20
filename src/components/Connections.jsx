@@ -3,21 +3,22 @@ import { BASE_URL } from '@/utils/constants';
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import axios from 'axios';
+import { Link } from 'react-router-dom';
 
 const Connections = () => {
     const dispatch = useDispatch();
     const connection = useSelector((store) => store.connection);
     const [isLoading, setIsLoading] = useState(true);
 
-    const fetchConnections = async() => {
+    const fetchConnections = async () => {
         try {
             const response = await axios.get(BASE_URL + "/user/connections", {
-                withCredentials: true, 
+                withCredentials: true,
             });
             dispatch(addConnection(response?.data?.data));
             console.log(response?.data);
         } catch (error) {
-            console.error(error); 
+            console.error(error);
         } finally {
             setIsLoading(false);
         }
@@ -29,7 +30,7 @@ const Connections = () => {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+            <div className="h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center overflow-hidden">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4"></div>
                     <p className="text-2xl font-bold text-white">Loading connections...</p>
@@ -40,7 +41,7 @@ const Connections = () => {
 
     if (!connection || connection.length === 0) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+            <div className="h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center overflow-hidden">
                 <div className="text-center max-w-md mx-auto px-6">
                     <div className="mb-6">
                         <svg className="w-24 h-24 mx-auto text-slate-400 mb-4" fill="currentColor" viewBox="0 0 20 20">
@@ -104,10 +105,10 @@ const Connections = () => {
                                         </div>
                                     </div>
                                 )}
-                                
+
                                 {/* Gradient Overlay */}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                                
+
                                 {/* Connection Badge */}
                                 <div className="absolute top-4 right-4 bg-green-500 text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center">
                                     <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
@@ -149,14 +150,14 @@ const Connections = () => {
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-2 pt-2">
-                                    <button className="flex-1 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 focus:ring-offset-slate-900 flex items-center justify-center">
+                                    <Link to={"/chat/" + conn._id} className="flex-1 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 focus:ring-offset-slate-900 flex items-center justify-center">
                                         <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                                             <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                                             <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                                         </svg>
                                         Message
-                                    </button>
-                                    
+                                    </Link>
+
                                     <button className="bg-slate-700 hover:bg-slate-600 text-white p-2 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900">
                                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                             <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
