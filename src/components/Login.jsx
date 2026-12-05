@@ -4,142 +4,167 @@ import { useDispatch } from "react-redux";
 import { addUser } from "../utils/userSlice";
 import { Link, useNavigate } from "react-router-dom";
 import { BASE_URL } from "@/utils/constants";
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Terminal,
+} from "lucide-react";
+
 const Login = () => {
-    const[emailId,setEmailId]=useState("reddy@gmail.com");
-    const[password,setPassword]=useState("Reddy@123");
-    const[error,setError]=useState("");
- const dispatch=useDispatch();
- const navigate=useNavigate();
-    const handleLogin = async (e) => {
-        try {
-            e.preventDefault();
-          const response = await axios.post(BASE_URL+ "/login", {
-            emailId,password
-          },{
-            withCredentials:true,
-          });
-          console.log(response.data);
-          dispatch(addUser(response.data));
-          return navigate("/feed");
-        } catch (err) { 
-          const errorMessage = err.response?.data || "Something went wrong. Please try again.";
+  const [emailId, setEmailId] = useState("reddy@gmail.com");
+  const [password, setPassword] = useState("Reddy@123");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+    try {
+      const response = await axios.post(
+        BASE_URL + "/login",
+        { emailId, password },
+        { withCredentials: true }
+      );
+      dispatch(addUser(response.data));
+      navigate("/feed");
+    } catch (err) {
+      const rawError = err.response?.data;
+      const errorMessage =
+        typeof rawError === "string"
+          ? rawError
+          : rawError?.message || "Invalid credentials. Please try again.";
       setError(errorMessage);
-      console.error(err);
-        } 
-      };
-    return (
-      <>
-      <section className="relative flex h-screen items-center justify-center bg-[url('https://res.cloudinary.com/sumit76/image/upload/v1735988398/fp9iylspf1epyjvgimdm.jpg')] bg-cover bg-center">
-        <div className="relative z-10 flex w-full bg-white/10 max-w-md flex-col rounded-3xl border-base/50 border-t px-4 py-10 backdrop-blur-2xl sm:px-8 md:px-20">
-          <div className="mx-auto w-full">
-            <div className="mt-8">
-              <button
-                aria-label="Sign in with Google"
-                className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 font-medium duration-200 hover:bg-black focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-                type="button"
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <section className="relative flex-1 flex items-center justify-center px-4 pt-24 pb-12 overflow-hidden">
+      {/* Subtle Ambient Background */}
+      <div className="absolute inset-0 bg-grid-white/[0.03] pointer-events-none" />
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[520px] h-[320px] bg-indigo-500/15 blur-[120px] rounded-full pointer-events-none" />
+
+      <div className="relative z-10 w-full max-w-md">
+        <div className="rounded-3xl bg-[#0d1424]/90 backdrop-blur-2xl border border-white/10 p-7 sm:p-9 shadow-2xl shadow-black/60">
+          {/* Header */}
+          <div className="text-center mb-7">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-400 mb-4">
+              <Terminal className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Welcome back
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-400">
+              Sign in to continue discovering developers
+            </p>
+          </div>
+
+          {/* Error Alert */}
+          {error && (
+            <div className="mb-5 flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2"
               >
-                <GoogleIcon className="size-7" />
-                <span>Sign in with Google</span>
-              </button>
-              <div className="relative py-3">
-                <div className="relative flex justify-center">
-                  <span className="px-2 text-sm text-neutral-500 before:absolute before:top-1/2 before:left-0 before:h-px before:w-4/12 before:bg-neutral-300 after:absolute after:top-1/2 after:right-1 after:h-px after:w-4/12 after:bg-neutral-300">
-                    Or continue with
-                  </span>
-                </div>
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  placeholder="you@domain.com"
+                  value={emailId}
+                  onChange={(e) => setEmailId(e.target.value)}
+                  className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition-all"
+                />
               </div>
             </div>
-            <form onSubmit={handleLogin}>
-              <div className="space-y-3">
-                <div>
-                  <label
-                    className="mb-3 block text-sm font-medium text-black"
-                    htmlFor="email"
-                  >
-                    Email
-                  </label>
-                  <input
-                    className="block h-12 w-full rounded-xl bg-white/10 px-4 py-2 text-black placeholder-neutral-300 focus:outline-none focus:ring-neutral-300 sm:text-sm"
-                    id="name"
-                    placeholder="Your email address"
-                    type="email"
-                    value={emailId}
-                    onChange={(e) => setEmailId(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label
-                    className="mb-3 block text-sm font-medium text-black"
-                    htmlFor="password"
-                  >
-                    Password
-                  </label>
-                  <input
-                    className="block h-12 w-full rounded-xl bg-white/10 px-4 py-2 text-amber-500 placeholder-neutral-300 focus:outline-none focus:ring-neutral-300 sm:text-sm"
-                    id="password"
-                    placeholder="Type password here..."
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <button
-                    className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-neutral-900 px-5 py-3 font-medium text-white hover:bg-neutral-700 focus:ring-2 focus:ring-black focus:ring-offset-2"
-                    type="submit"
-                  >
-                    Login
-                  </button>
-                </div>
-                {error && <p className="text-red-700 text-center mt-4">{error}</p>}
+
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-12 pl-10 pr-11 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
-              <div className="mt-6 text-center">
-                <p className="text-sm font-medium text-black">
-                  Not have a password?{" "}
-                  <Link to="/signup"
-                    className="text-amber-500 hover:text-black"
-                   
-                  >
-                    Sign up now
-                  </Link>
-                </p>
-              </div>
-            </form>
-          </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-12 mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign In</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Footer Link */}
+          <p className="mt-6 text-center text-sm text-slate-400">
+            New to SearchDev?{" "}
+            <Link
+              to="/signup"
+              className="font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+            >
+              Create an account
+            </Link>
+          </p>
         </div>
-      </section>
-      </>
-    );
-  };
-  
-  function GoogleIcon(props) {
-    return (
-      <svg
-        height="24"
-        viewBox="0 0 48 48"
-        width="24"
-        xmlns="http://www.w3.org/2000/svg"
-        {...props}
-      >
-        <title>Google Logo</title>
-        <path
-          d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"
-          fill="#FFC107"
-        />
-        <path
-          d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"
-          fill="#FF3D00"
-        />
-        <path
-          d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"
-          fill="#4CAF50"
-        />
-        <path
-          d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"
-          fill="#1976D2"
-        />
-      </svg>
-    );
-  }
-  export default Login;
-  
+      </div>
+    </section>
+  );
+};
+
+export default Login;

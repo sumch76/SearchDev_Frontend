@@ -1,254 +1,369 @@
-import { BASE_URL } from '@/utils/constants';
-import { removeUserFromFeed } from '@/utils/feedSlice';
-import React from 'react';
-import { useDispatch } from 'react-redux';
-import toast, { Toaster } from 'react-hot-toast';
-import axios from 'axios';
+import { useEffect, useState } from "react";
+import { BASE_URL } from "@/utils/constants";
+import { removeUserFromFeed } from "@/utils/feedSlice";
+import { useDispatch } from "react-redux";
+import toast from "react-hot-toast";
+import axios from "axios";
+import {
+  motion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
+import { Heart, Info, Sparkles, User, X } from "lucide-react";
 
-const FeedCard = ({ user = {}, showActions = true }) => {
-  const { _id, firstName, lastName, photoURL, age, gender, about } = user;
+const FeedCard = ({ user = {}, showActions = true, isTopCard = true }) => {
+  const { _id, firstName, lastName, photoURL, age, gender, about, skills } = user;
   const dispatch = useDispatch();
-  const [showInfo, setShowInfo] = React.useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
-  const handleSendRequest = async (status, _id) => {
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-220, 220], [-14, 14]);
+  const likeOpacity = useTransform(x, [35, 130], [0, 1]);
+  const nopeOpacity = useTransform(x, [-130, -35], [1, 0]);
+
+  useEffect(() => {
+    setImgError(false);
+    x.set(0);
+  }, [_id, photoURL, x]);
+
+  const handleSendRequest = async (status, targetId) => {
+    if (!targetId || isSubmitting) return;
+    setIsSubmitting(true);
     try {
-      const response = await axios.post(BASE_URL + "/request/send/" + status + "/" + _id,
-        {}, {
-        withCredentials: true,
-      }
+      await axios.post(
+        `${BASE_URL}/request/send/${status}/${targetId}`,
+        {},
+        { withCredentials: true }
       );
-      console.log(response);
 
       if (status === "interested") {
-        toast.success(`You are interested in ${firstName}`, {
-          position: "bottom-right"
-        });
+        toast.success(`Connection request sent to ${firstName || "developer"}!`);
+      } else if (status === "ignored") {
+        toast(`Skipped ${firstName || "profile"}`, { icon: "👋" });
       }
-      else if (status === "ignored") {
-        toast.error(`ME nhi sehta ${firstName}😭!`,
-          {
-            position: "bottom-right"
-          }
-        );
-      }
-      dispatch(removeUserFromFeed(_id))
-
+      dispatch(removeUserFromFeed(targetId));
     } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Could not process action. Try again."
+      );
+      x.set(0);
+    } finally {
+      setIsSubmitting(false);
     }
-  }
+  };
+
+  useEffect(() => {
+    if (!showActions || !isTopCard) return;
+
+    const onKeyDown = (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
+        return;
+      }
+      if (e.key === "Escape" && showInfo) {
+        setShowInfo(false);
+        return;
+      }
+      if (showInfo) return;
+
+      if (e.key === "ArrowLeft") {
+        handleSendRequest("ignored", _id);
+      } else if (e.key === "ArrowRight") {
+        handleSendRequest("interested", _id);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showActions, isTopCard, showInfo, _id, isSubmitting]);
+
+  const handleDragEnd = (_, info) => {
+    if (!showActions || !isTopCard || isSubmitting) return;
+    if (info.offset.x > 110) {
+      handleSendRequest("interested", _id);
+    } else if (info.offset.x < -110) {
+      handleSendRequest("ignored", _id);
+    }
+  };
+
+  const skillList = Array.isArray(skills) ? skills.filter(Boolean) : [];
 
   return (
-    <div className="w-full h-full flex items-center justify-center p-4">
-      <Toaster />
+    <div className="w-full flex flex-col items-center justify-center">
+      {/* Main Card Container */}
+      <motion.div
+        style={showActions && isTopCard ? { x, rotate } : undefined}
+        drag={showActions && isTopCard && !isSubmitting ? "x" : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.75}
+        onDragEnd={handleDragEnd}
+        initial={{ scale: 0.96, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.2 } }}
+        transition={{ type: "spring", stiffness: 260, damping: 22 }}
+        className={`relative w-full max-w-[380px] h-[540px] sm:h-[580px] bg-[#0f172a] rounded-3xl border border-white/15 shadow-2xl shadow-black/70 overflow-hidden select-none ${
+          showActions && isTopCard ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
+      >
+        {/* Swipe Stamps */}
+        {showActions && isTopCard && (
+          <>
+            <motion.div
+              style={{ opacity: likeOpacity }}
+              className="absolute top-7 left-6 z-30 pointer-events-none px-4 py-1.5 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 backdrop-blur-md -rotate-12"
+            >
+              <span className="text-emerald-300 font-extrabold tracking-widest text-lg uppercase">
+                Connect
+              </span>
+            </motion.div>
 
-      {/* Main Card Container - Tinder Style */}
-      <div className="relative w-full max-w-sm md:max-w-md h-[75vh] md:h-[calc(100vh-160px)] min-h-[500px] bg-black rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-300 hover:scale-[1.01]">
+            <motion.div
+              style={{ opacity: nopeOpacity }}
+              className="absolute top-7 right-6 z-30 pointer-events-none px-4 py-1.5 rounded-xl border-2 border-rose-400 bg-rose-500/20 backdrop-blur-md rotate-12"
+            >
+              <span className="text-rose-300 font-extrabold tracking-widest text-lg uppercase">
+                Pass
+              </span>
+            </motion.div>
+          </>
+        )}
 
-        {/* Full Height Image */}
+        {/* Full Height Photo */}
         <div className="absolute inset-0 w-full h-full">
-          {photoURL ? (
+          {photoURL && !imgError ? (
             <img
               src={photoURL}
-              alt={`${firstName}'s Profile`}
+              alt={`${firstName || "Developer"}'s Profile`}
+              onError={() => setImgError(true)}
+              draggable={false}
               className="w-full h-full object-cover object-top"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-              <div className="text-center">
-                <svg className="w-20 h-20 mx-auto text-slate-600 mb-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                </svg>
-                <span className="text-slate-500 text-lg font-medium">No Image Available</span>
+            <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 flex flex-col items-center justify-center">
+              <div className="w-24 h-24 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center mb-3">
+                <User className="w-12 h-12 text-slate-500" />
               </div>
+              <span className="text-slate-400 text-sm font-medium">
+                No Profile Photo
+              </span>
             </div>
           )}
 
-          {/* Gradient Overlay - Bottom to Top */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+          {/* Smooth Legibility Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-[#070b14]/55 to-transparent" />
         </div>
 
-        {/* Content Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 pb-28 text-white z-10 bg-gradient-to-t from-black via-black/80 to-transparent pt-20">
-          <div className="flex items-end justify-between mb-2">
-            <div className="flex items-end gap-3">
-              <h2 className="text-4xl font-bold drop-shadow-lg">
-                {firstName} <span className="font-normal">{lastName}</span>
-              </h2>
-              {age && (
-                <span className="text-2xl font-medium mb-1 opacity-90">{age}</span>
-              )}
-            </div>
+        {/* Top Info Button */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowInfo(true);
+          }}
+          aria-label="View full profile"
+          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all hover:scale-105"
+        >
+          <Info className="w-4 h-4" />
+        </button>
 
-            {/* Info Icon */}
-            <button
-              onClick={() => setShowInfo(true)}
-              className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center mb-2 opacity-80 hover:opacity-100 transition-opacity hover:bg-white/20"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2 mb-4">
-            {gender && (
-              <div className="flex items-center space-x-1 bg-white/20 backdrop-blur-md rounded-full px-3 py-1 border border-white/10">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-3a2 2 0 11-4 0 2 2 0 014 0zm-2 4a5 5 0 00-4.546 2.916A5.986 5.986 0 0010 16a5.986 5.986 0 004.546-2.084A5 5 0 0010 11z" clipRule="evenodd" />
-                </svg>
-                <span className="text-sm font-medium capitalize">{gender}</span>
-              </div>
+        {/* Bottom Content Overlay */}
+        <div
+          className={`absolute bottom-0 left-0 right-0 z-10 p-6 ${
+            showActions ? "pb-24" : "pb-6"
+          }`}
+        >
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight drop-shadow">
+              {firstName || "Developer"} {lastName || ""}
+            </h2>
+            {age && (
+              <span className="text-lg font-mono font-medium text-indigo-300">
+                {age}
+              </span>
             )}
           </div>
 
-          {/* Bio Section */}
+          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+            {gender && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize bg-white/15 backdrop-blur-md text-slate-100 border border-white/15">
+                {gender}
+              </span>
+            )}
+            {skillList.slice(0, 3).map((skill, idx) => (
+              <span
+                key={idx}
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono bg-indigo-500/20 text-indigo-200 border border-indigo-400/25"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+
           {about && (
-            <div className="mb-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-1">About</h3>
-              <p className="text-white text-base leading-relaxed line-clamp-3 drop-shadow-md">
-                {about}
-              </p>
-            </div>
+            <p className="mt-3 text-sm text-slate-200/90 leading-relaxed line-clamp-3">
+              {about}
+            </p>
           )}
         </div>
 
-        {/* Floating Action Buttons */}
+        {/* Action Buttons Bar */}
         {showActions && (
-          <div className="absolute bottom-6 left-0 right-0 z-20 px-6">
-            <div className="flex justify-center items-center gap-6">
-              {/* Ignore Button */}
+          <div className="absolute bottom-5 inset-x-0 z-20 px-6">
+            <div className="flex items-center justify-center gap-5">
               <button
-                onClick={() => handleSendRequest('ignored', _id)}
-                className="group w-16 h-16 bg-slate-900/80 backdrop-blur-sm border-2 border-red-500 rounded-full flex items-center justify-center hover:bg-red-500 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-red-500/50"
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSendRequest("ignored", _id)}
+                aria-label="Pass"
+                className="group w-14 h-14 rounded-full bg-[#0b1120]/90 backdrop-blur-md border border-rose-500/40 hover:border-rose-400 hover:bg-rose-500 text-rose-400 hover:text-white flex items-center justify-center shadow-lg shadow-black/40 transition-all duration-200 hover:scale-110 active:scale-95 disabled:opacity-50"
               >
-                <svg
-                  className="w-8 h-8 text-red-500 group-hover:text-white transition-colors duration-300"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <X className="w-6 h-6 transition-transform group-hover:rotate-90" />
               </button>
 
-              {/* Super Like / Star Button (Optional - Middle) */}
               <button
-                className="group w-12 h-12 bg-slate-900/80 backdrop-blur-sm border-2 border-blue-400 rounded-full flex items-center justify-center hover:bg-blue-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-blue-400/50"
+                type="button"
+                onClick={() => setShowInfo(true)}
+                aria-label="View profile details"
+                className="w-11 h-11 rounded-full bg-[#0b1120]/90 backdrop-blur-md border border-white/20 hover:border-indigo-400 hover:bg-indigo-500/20 text-slate-200 hover:text-white flex items-center justify-center shadow-lg shadow-black/40 transition-all duration-200 hover:scale-105 active:scale-95"
               >
-                <svg
-                  className="w-6 h-6 text-blue-400 group-hover:text-white transition-colors duration-300"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
+                <Sparkles className="w-4 h-4 text-indigo-400" />
               </button>
 
-              {/* Like Button */}
               <button
-                onClick={() => handleSendRequest('interested', _id)}
-                className="group w-16 h-16 bg-slate-900/80 backdrop-blur-sm border-2 border-green-500 rounded-full flex items-center justify-center hover:bg-green-500 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-green-500/50"
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSendRequest("interested", _id)}
+                aria-label="Connect"
+                className="group w-14 h-14 rounded-full bg-[#0b1120]/90 backdrop-blur-md border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-500 text-emerald-400 hover:text-white flex items-center justify-center shadow-lg shadow-black/40 transition-all duration-200 hover:scale-110 active:scale-95 disabled:opacity-50"
               >
-                <svg
-                  className="w-8 h-8 text-green-500 group-hover:text-white transition-colors duration-300"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <Heart className="w-6 h-6 fill-current/20 group-hover:fill-current transition-all" />
               </button>
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
 
-      {/* Info Modal */}
+      {/* Keyboard Hints */}
+      {showActions && isTopCard && (
+        <div className="hidden sm:flex items-center gap-4 mt-4 text-xs text-slate-500 font-mono">
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 text-slate-300">
+              ←
+            </kbd>{" "}
+            Pass
+          </span>
+          <span>•</span>
+          <span>Drag card or tap</span>
+          <span>•</span>
+          <span>
+            Connect{" "}
+            <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 text-slate-300">
+              →
+            </kbd>
+          </span>
+        </div>
+      )}
+
+      {/* Profile Detail Modal */}
       {showInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-lg bg-slate-900 rounded-3xl shadow-2xl border border-slate-700 overflow-hidden max-h-[90vh] overflow-y-auto">
-
-            {/* Close Button */}
+        <div
+          onClick={() => setShowInfo(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg bg-[#0d1424] rounded-3xl shadow-2xl border border-white/15 overflow-hidden max-h-[90vh] overflow-y-auto"
+          >
             <button
+              type="button"
               onClick={() => setShowInfo(false)}
-              className="absolute top-4 right-4 z-10 p-2 bg-black/50 rounded-full text-white hover:bg-black/70 transition-colors"
+              aria-label="Close modal"
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center border border-white/15 transition-colors"
             >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="w-5 h-5" />
             </button>
 
-            {/* Modal Image */}
-            <div className="relative h-64 sm:h-80">
-              {photoURL ? (
+            <div className="relative h-72 sm:h-80">
+              {photoURL && !imgError ? (
                 <img
                   src={photoURL}
-                  alt={firstName}
-                  className="w-full h-full object-cover"
+                  alt={firstName || "Developer"}
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <div className="w-full h-full bg-slate-800 flex items-center justify-center">
-                  <span className="text-slate-500">No Image</span>
+                  <User className="w-16 h-16 text-slate-500" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0d1424] via-[#0d1424]/25 to-transparent" />
             </div>
 
-            {/* Modal Content */}
-            <div className="p-6 sm:p-8 -mt-20 relative">
-              <div className="flex items-end gap-3 mb-4">
-                <h2 className="text-4xl font-bold text-white">
+            <div className="p-6 sm:p-8 -mt-16 relative">
+              <div className="flex items-baseline gap-3 mb-3">
+                <h2 className="text-3xl font-bold text-white">
                   {firstName} {lastName}
                 </h2>
                 {age && (
-                  <span className="text-2xl text-slate-300 mb-1">{age}</span>
+                  <span className="text-xl font-mono text-indigo-300">
+                    {age}
+                  </span>
                 )}
               </div>
 
-              {/* Badges */}
               <div className="flex flex-wrap gap-2 mb-6">
                 {gender && (
-                  <div className="flex items-center space-x-2 bg-slate-800 rounded-full px-4 py-2 border border-slate-700">
-                    <span className="text-slate-300 capitalize">{gender}</span>
-                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-medium capitalize bg-white/[0.06] border border-white/10 text-slate-200">
+                    {gender}
+                  </span>
                 )}
+                {skillList.map((skill, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-full text-xs font-mono bg-indigo-500/15 border border-indigo-500/25 text-indigo-300"
+                  >
+                    {skill}
+                  </span>
+                ))}
               </div>
 
-              {/* About Section */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white border-b border-slate-700 pb-2">About Me</h3>
-                <p className="text-slate-300 leading-relaxed text-lg">
-                  {about || "No bio available."}
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  About
+                </h3>
+                <p className="text-slate-200 leading-relaxed text-sm sm:text-base whitespace-pre-line">
+                  {about || "This developer hasn't added a bio yet."}
                 </p>
               </div>
 
-              {/* Action Buttons in Modal */}
-              <div className="flex gap-4 mt-8 pt-6 border-t border-slate-700">
-                <button
-                  onClick={() => {
-                    handleSendRequest('ignored', _id);
-                    setShowInfo(false);
-                  }}
-                  className="flex-1 py-3 rounded-xl border-2 border-red-500 text-red-500 font-semibold hover:bg-red-500 hover:text-white transition-colors uppercase tracking-wide"
-                >
-                  Nope
-                </button>
-                <button
-                  onClick={() => {
-                    handleSendRequest('interested', _id);
-                    setShowInfo(false);
-                  }}
-                  className="flex-1 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-red-500 text-white font-semibold hover:from-pink-600 hover:to-red-600 transition-colors uppercase tracking-wide shadow-lg"
-                >
-                  Like
-                </button>
-              </div>
+              {showActions && (
+                <div className="flex gap-3 mt-8 pt-6 border-t border-white/10">
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      handleSendRequest("ignored", _id);
+                      setShowInfo(false);
+                    }}
+                    className="flex-1 py-3 rounded-xl border border-rose-500/40 text-rose-400 font-semibold hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center gap-2 text-sm"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Pass</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      handleSendRequest("interested", _id);
+                      setShowInfo(false);
+                    }}
+                    className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 text-sm"
+                  >
+                    <Heart className="w-4 h-4 fill-current" />
+                    <span>Connect</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

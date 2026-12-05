@@ -1,44 +1,46 @@
-import React, { useEffect } from 'react'
-import Navbar from './Navbar'
-import "./PageStyle/grid.css"
-// import { Sidebar, Logo, LogoIcon } from './Sidebar';
-import { BASE_URL } from '@/utils/constants'
-import { useDispatch, useSelector } from 'react-redux'
-import { addUser } from '@/utils/userSlice'
-import axios from 'axios';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { useEffect } from "react";
+import Navbar from "./Navbar";
+import { BASE_URL } from "@/utils/constants";
+import { useDispatch, useSelector } from "react-redux";
+import { addUser } from "@/utils/userSlice";
+import axios from "axios";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+
+const PUBLIC_ROUTES = ["/", "/login", "/signup"];
 
 const Body = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const userData = useSelector((store) => store.user)
-  const fetchUser = async () => {  
-    if(userData) return;
+  const location = useLocation();
+  const userData = useSelector((store) => store.user);
+
+  const fetchUser = async () => {
+    if (userData) return;
     try {
-      const response = await axios.get(BASE_URL + "/profile/view",
-        {
-          withCredentials: true,
-        }
-      );
+      const response = await axios.get(BASE_URL + "/profile/view", {
+        withCredentials: true,
+      });
       dispatch(addUser(response.data));
     } catch (error) {
-      if (error.status === 401) {
+      const status = error.response?.status || error.status;
+      if (status === 401 && !PUBLIC_ROUTES.includes(location.pathname)) {
         navigate("/login");
       }
-      console.log(error.message);
     }
   };
+
   useEffect(() => {
     fetchUser();
   }, []);
+
   return (
-    <div>
-      
+    <div className="min-h-screen app-bg flex flex-col text-slate-100">
       <Navbar />
-      <Outlet />
-      
-    </div>   
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+    </div>
   );
-}
+};
 
 export default Body;
